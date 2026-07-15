@@ -1,6 +1,7 @@
 package com.gymflow.gymflow.member.entity;
 
 import com.gymflow.gymflow.gym.entity.Gym;
+import com.gymflow.gymflow.member.enums.Gender;
 import com.gymflow.gymflow.plan.entity.Plan;
 import jakarta.persistence.*;
 import lombok.*;
@@ -31,6 +32,10 @@ public class Member {
     private String phone;
 
     private String email;
+
+    @Enumerated(EnumType.STRING) // Saves "MALE"/"FEMALE"/"OTHER" as strings in DB
+    private Gender gender;
+
     private String bloodGroup;
     private Double weight;
     private Double height;
@@ -42,6 +47,12 @@ public class Member {
 
     @Column(columnDefinition = "TEXT")
     private String medicalConditions;
+
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
+    @Column(name = "profile_picture_url")
+    private String profilePictureUrl;
 
     private BigDecimal initialPayment; // Changed from Double to BigDecimal
 

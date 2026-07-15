@@ -1,6 +1,7 @@
 package com.gymflow.gymflow.member.dto.request;
 
 
+import com.gymflow.gymflow.member.enums.Gender;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -25,6 +26,10 @@ public class MemberJoinRequest {
     private String fatherName;
     private String permanentAddress;
     private String medicalConditions;
+
+    private Gender gender; // Enum type
+    private String notes;
+    private String profilePictureUrl; // Passed after client uploads image to Cloudinary
 
     // Aligned to BigDecimal to prevent serialization mismatch with Frontend
     private BigDecimal initialPayment;

@@ -34,4 +34,6 @@ public interface MemberService {
     MemberResponse getMemberById(Long id);
 
     List<Member> searchMembers(Long gymId, String query);
+
+    String updateProfilePicture(Long memberId, String profilePictureUrl);
 }

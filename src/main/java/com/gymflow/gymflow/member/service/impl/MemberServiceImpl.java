@@ -88,6 +88,8 @@ public class MemberServiceImpl implements MemberService {
                 .fatherName(request.getFatherName())
                 .permanentAddress(request.getPermanentAddress())
                 .medicalConditions(request.getMedicalConditions())
+                .gender(request.getGender())
+                .notes(request.getNotes())
                 .initialPayment(request.getInitialPayment() != null ? request.getInitialPayment() : BigDecimal.ZERO)
                 .gym(gym)
                 .registrationDate(LocalDate.now())
@@ -366,6 +368,8 @@ public class MemberServiceImpl implements MemberService {
         member.setPermanentAddress(request.getPermanentAddress());
         member.setOccupation(request.getOccupation());
         member.setMedicalConditions(request.getMedicalConditions());
+        member.setGender(request.getGender());
+        member.setNotes(request.getNotes());
 
         if (request.getStatus() != null) {
             member.setStatus(request.getStatus());
@@ -442,6 +446,9 @@ public class MemberServiceImpl implements MemberService {
                 .status(member.getStatus())
                 .registrationDate(member.getRegistrationDate())
                 .expiryDate(member.getExpiryDate())
+                .gender(member.getGender())
+                .notes(member.getNotes())
+                .profilePictureUrl(member.getProfilePictureUrl())
                 .initialPayment(member.getInitialPayment())
                 .planName(member.getCurrentPlan() != null ? member.getCurrentPlan().getName() : "No Active Plan")
                 .checkInToken(member.getCheckInToken())
@@ -466,6 +473,20 @@ public class MemberServiceImpl implements MemberService {
         return memberRepository.searchMembersByGym(gymId, query.trim());
     }
 
+    @Override
+    @Transactional
+    public String updateProfilePicture(Long memberId, String profilePictureUrl) {
+        log.info("Persisting profile picture URL link for member ID: {}", memberId);
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new com.gymflow.gymflow.common.exception.MemberNotFoundException("Member not found with id: " + memberId));
+
+        member.setProfilePictureUrl(profilePictureUrl);
+        memberRepository.save(member);
+
+        return profilePictureUrl;
+    }
+
     private MemberResponse mapToResponse(Member member) {
         return MemberResponse.builder()
                 .id(member.getId())
@@ -480,6 +501,9 @@ public class MemberServiceImpl implements MemberService {
                 .permanentAddress(member.getPermanentAddress())
                 .medicalConditions(member.getMedicalConditions())
                 .registrationDate(member.getRegistrationDate())
+                .gender(member.getGender())
+                .notes(member.getNotes())
+                .profilePictureUrl(member.getProfilePictureUrl())
                 .expiryDate(member.getExpiryDate())
                 .initialPayment(member.getInitialPayment())
                 .planName(member.getCurrentPlan() != null ? member.getCurrentPlan().getName() : "No Active Plan")
@@ -496,6 +520,9 @@ public class MemberServiceImpl implements MemberService {
                 .phone(member.getPhone())
                 .email(member.getEmail())
                 .status(member.getStatus())
+                .gender(member.getGender())
+                .notes(member.getNotes())
+                .profilePictureUrl(member.getProfilePictureUrl())
                 .currentPlan(
                         member.getCurrentPlan() != null
                                 ? member.getCurrentPlan().getName()

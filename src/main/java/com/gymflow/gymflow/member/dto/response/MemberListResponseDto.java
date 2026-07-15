@@ -1,5 +1,6 @@
 package com.gymflow.gymflow.member.dto.response;
 
+import com.gymflow.gymflow.member.enums.Gender;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -18,6 +19,10 @@ public class MemberListResponseDto {
     @Getter private String currentPlan;
     @Getter private LocalDate expiryDate;
     @Getter private LocalDateTime createdAt;
+
+    @Getter private Gender gender;
+    @Getter private String notes;
+    @Getter private String profilePictureUrl;
 
     private String status;
 
