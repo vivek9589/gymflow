@@ -4,6 +4,7 @@ import com.gymflow.gymflow.common.exception.MemberNotFoundException;
 import com.gymflow.gymflow.common.exception.PlanNotFoundException;
 import com.gymflow.gymflow.common.exception.GymNotFoundException;
 import com.gymflow.gymflow.common.exception.NotificationTemplateNotFoundException;
+import com.gymflow.gymflow.common.service.CloudinaryService;
 import com.gymflow.gymflow.gym.entity.Gym;
 import com.gymflow.gymflow.gym.repository.GymRepository;
 import com.gymflow.gymflow.member.dto.request.MemberJoinRequest;
@@ -29,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -52,10 +54,11 @@ public class MemberServiceImpl implements MemberService {
     private final NotificationTemplateRepository notificationTemplateRepository;
     private final SubscriptionService subscriptionService;
     private final PaymentService paymentService;
+    private final CloudinaryService cloudinaryService;
 
     @Override
     @Transactional
-    public MemberResponse registerMember(MemberJoinRequest request) {
+    public MemberResponse registerMember(MemberJoinRequest request, MultipartFile file) {
         log.info("Processing multi-tenant registration for gym Id: {}", request.getGymId());
 
         // 1. Strict SaaS Boundary Isolation
@@ -97,7 +100,28 @@ public class MemberServiceImpl implements MemberService {
                 .checkInToken(java.util.UUID.randomUUID().toString()) // Unique hardware access key
                 .build();
 
+        // Save initially to guarantee a database ID exists before file upload linkage
         Member savedMember = memberRepository.save(member);
+
+        // 🔥 NEW: Handle profile picture implicitly if present
+        if (file != null && !file.isEmpty()) {
+            log.info("Implicitly uploading profile picture to Cloudinary for new member ID: {}", savedMember.getId());
+            try {
+                // Process file binary to Cloudinary using your existing service
+                String uploadedUrl = cloudinaryService.uploadImage(file);
+                savedMember.setProfilePictureUrl(uploadedUrl);
+
+                // Re-save or let Hibernate's transactional dirty check flush changes automatically.
+                // We save explicitly to ensure the mapped entity response contains the URL instantly.
+                savedMember = memberRepository.save(savedMember);
+            } catch (Exception e) {
+                log.error("Failed to upload profile picture for registered member ID: {}", savedMember.getId(), e);
+                // Decide if picture upload failure should fail the whole transaction.
+                // Throwing an exception here rolls back the DB entry. If you want registration
+                // to succeed regardless, wrap the try-catch without rethrowing.
+                throw new RuntimeException("Profile picture upload failed. Registration aborted.", e);
+            }
+        }
 
         // 4. Bind the Subscription Contract Lifecycle
         Subscription subscription = subscriptionService.createSubscription(
@@ -122,7 +146,7 @@ public class MemberServiceImpl implements MemberService {
         savedMember.setExpiryDate(subscription.getEndDate());
         savedMember.setStatus(subscription.getStatus());
 
-        // 🔥 FIXED: Capture tracking details for safe async closure execution
+        // Capture tracking details for safe async closure execution
         final Long asyncMemberId = savedMember.getId();
         final String asyncStatus = savedMember.getStatus();
 

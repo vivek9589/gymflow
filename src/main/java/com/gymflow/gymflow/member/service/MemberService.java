@@ -6,13 +6,14 @@ import com.gymflow.gymflow.member.dto.response.MemberResponse;
 import com.gymflow.gymflow.member.dto.response.PagedMemberResponseDto;
 import com.gymflow.gymflow.member.entity.Member;
 import org.springframework.data.domain.Page;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 public interface MemberService {
 
-    MemberResponse registerMember(MemberJoinRequest request);
+    MemberResponse registerMember(MemberJoinRequest request, MultipartFile file);
 
 
     void renewSubscription(Long memberId, Long planId,
