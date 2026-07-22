@@ -32,6 +32,8 @@ public interface MemberRepository extends
 
     List<Member> findByExpiryDateAndDeletedFalse(LocalDate expiryDate);
 
+    boolean existsByPhoneAndGymId(String phone, Long gymId);
+
     List<Member> findByGymIdAndExpiryDateBetweenAndDeletedFalse(
             Long gymId,
             LocalDate start,

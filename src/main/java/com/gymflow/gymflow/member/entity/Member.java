@@ -2,6 +2,7 @@ package com.gymflow.gymflow.member.entity;
 
 import com.gymflow.gymflow.gym.entity.Gym;
 import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import com.gymflow.gymflow.plan.entity.Plan;
 import jakarta.persistence.*;
 import lombok.*;
@@ -54,8 +55,6 @@ public class Member {
     @Column(name = "profile_picture_url")
     private String profilePictureUrl;
 
-    private BigDecimal initialPayment; // Changed from Double to BigDecimal
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "gym_id", nullable = false)
     private Gym gym;
@@ -64,8 +63,9 @@ public class Member {
     @Column(nullable = false, updatable = false)
     private LocalDate registrationDate;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private MemberStatus status;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "plan_id")

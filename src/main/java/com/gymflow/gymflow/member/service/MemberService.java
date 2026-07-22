@@ -1,5 +1,6 @@
 package com.gymflow.gymflow.member.service;
 
+import com.gymflow.gymflow.member.dto.request.MemberCreationRequest;
 import com.gymflow.gymflow.member.dto.request.MemberJoinRequest;
 import com.gymflow.gymflow.member.dto.request.MemberUpdateRequest;
 import com.gymflow.gymflow.member.dto.response.MemberResponse;
@@ -13,8 +14,13 @@ import java.util.List;
 
 public interface MemberService {
 
+//    MemberResponse createMember(
+//            MemberCreationRequest request
+//    );
+
     MemberResponse registerMember(MemberJoinRequest request, MultipartFile file);
 
+    MemberResponse registerMember(MemberJoinRequest request);
 
     void renewSubscription(Long memberId, Long planId,
                            BigDecimal amountPaid,
