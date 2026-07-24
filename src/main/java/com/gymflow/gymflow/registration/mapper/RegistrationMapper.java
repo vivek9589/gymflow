@@ -51,17 +51,13 @@ public class RegistrationMapper {
                 registration.getPlan().getId()
         );
 
-        request.setInitialPayment(
-                registration.getAmount()
-        );
+
 
         request.setPaymentMode(
                 registration.getPaymentMode()
         );
 
-        request.setPaid(
-                registration.getPaymentStatus().name().equals("PAID")
-        );
+
 
         return request;
 

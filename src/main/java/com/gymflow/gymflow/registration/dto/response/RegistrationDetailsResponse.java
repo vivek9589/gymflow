@@ -1,6 +1,7 @@
 package com.gymflow.gymflow.registration.dto.response;
 
 import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import com.gymflow.gymflow.registration.enums.PaymentStatus;
 import com.gymflow.gymflow.registration.enums.RegistrationStatus;
 import lombok.Builder;
@@ -48,7 +49,7 @@ public class RegistrationDetailsResponse {
 
     private BigDecimal amount;
 
-    private String paymentMode;
+    private PaymentMode paymentMode;
 
     private PaymentStatus paymentStatus;
 

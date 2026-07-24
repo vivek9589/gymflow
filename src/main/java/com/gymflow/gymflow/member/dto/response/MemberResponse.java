@@ -1,6 +1,7 @@
 package com.gymflow.gymflow.member.dto.response;
 
 import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import lombok.*;
 import java.math.BigDecimal; // Add this import
 import java.time.LocalDate;
@@ -21,11 +22,11 @@ public class MemberResponse {
     private String occupation;
     private String permanentAddress;
     private String medicalConditions;
-    private String status;
+    private MemberStatus memberStatus;
     private String planName;
     private LocalDate registrationDate;
     private LocalDate expiryDate;
-    private BigDecimal initialPayment; // Changed from Double to BigDecimal
+    //private BigDecimal initialPayment; // Changed from Double to BigDecimal
     private String checkInToken;
 
     @Getter private Gender gender; // <-- Added field

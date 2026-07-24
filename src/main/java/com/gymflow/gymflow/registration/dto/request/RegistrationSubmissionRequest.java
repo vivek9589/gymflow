@@ -1,6 +1,7 @@
 package com.gymflow.gymflow.registration.dto.request;
 
 import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -52,5 +53,5 @@ public class RegistrationSubmissionRequest {
     private Long planId;
 
     @NotBlank(message = "Payment mode is required")
-    private String paymentMode;
+    private PaymentMode paymentMode;
 }

@@ -5,6 +5,7 @@ package com.gymflow.gymflow.member.repository;
 import com.gymflow.gymflow.dashboard.dto.PopularPlanDTO;
 import com.gymflow.gymflow.member.dto.response.MemberListResponseDto;
 import com.gymflow.gymflow.member.entity.Member;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,7 +27,7 @@ public interface MemberRepository extends
 
     long countByGymIdAndDeletedFalse(Long gymId);
 
-    long countByGymIdAndStatusAndDeletedFalse(Long gymId, String status);
+    long countByGymIdAndStatusAndDeletedFalse(Long gymId, MemberStatus memberStatus);
 
     List<Member> findTop5ByGymIdAndDeletedFalseOrderByCreatedAtDesc(Long gymId);
 
@@ -42,16 +43,6 @@ public interface MemberRepository extends
 
     Optional<Member> findByCheckInToken(String checkInToken);
 
-    @Query("""
-            SELECT COALESCE(SUM(m.initialPayment),0)
-            FROM Member m
-            WHERE m.gym.id=:gymId
-            AND FUNCTION('MONTH',m.registrationDate)=:month
-            """)
-    BigDecimal calculateMonthlyRevenue(
-            @Param("gymId") Long gymId,
-            @Param("month") int month
-    );
 
     @Query("""
             SELECT m

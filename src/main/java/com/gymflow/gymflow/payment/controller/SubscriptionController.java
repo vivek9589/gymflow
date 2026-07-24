@@ -35,7 +35,6 @@ public class SubscriptionController {
                 req.getMemberId(),
                 req.getPlanId(),
                 req.getGymId(),
-                isPaid,           // Passed down to match our signature updates
                 LocalDate.now()   // Setting standard start date context
         );
 

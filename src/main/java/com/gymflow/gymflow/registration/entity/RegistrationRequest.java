@@ -2,6 +2,7 @@ package com.gymflow.gymflow.registration.entity;
 
 import com.gymflow.gymflow.gym.entity.Gym;
 import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import com.gymflow.gymflow.plan.entity.Plan;
 import com.gymflow.gymflow.registration.enums.PaymentStatus;
 import com.gymflow.gymflow.registration.enums.RegistrationStatus;
@@ -89,7 +90,7 @@ public class RegistrationRequest {
     //==========================
 
     @Column(nullable = false)
-    private String paymentMode;
+    private PaymentMode paymentMode;
 
     @Builder.Default
     @Column(nullable = false,precision = 10,scale = 2)

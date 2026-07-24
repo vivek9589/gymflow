@@ -4,5 +4,6 @@ public enum MemberStatus {
     PENDING,
     ACTIVE,
     EXPIRED,
-    INACTIVE
+    INACTIVE,
+    RENEWED
 }

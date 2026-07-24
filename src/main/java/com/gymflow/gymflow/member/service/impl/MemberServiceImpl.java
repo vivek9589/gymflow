@@ -8,13 +8,17 @@ import com.gymflow.gymflow.member.dto.request.MemberJoinRequest;
 import com.gymflow.gymflow.member.dto.request.MemberUpdateRequest;
 import com.gymflow.gymflow.member.dto.response.*;
 import com.gymflow.gymflow.member.entity.Member;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import com.gymflow.gymflow.member.repository.MemberRepository;
 import com.gymflow.gymflow.member.service.MemberService;
 import com.gymflow.gymflow.member.specification.MemberSpecification;
 import com.gymflow.gymflow.notification.entity.NotificationTemplate;
 import com.gymflow.gymflow.notification.repository.NotificationTemplateRepository;
 import com.gymflow.gymflow.notification.service.NotificationService;
+import com.gymflow.gymflow.payment.dto.request.PaymentRequest;
 import com.gymflow.gymflow.payment.entity.Subscription;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
+import com.gymflow.gymflow.payment.enums.PaymentType;
 import com.gymflow.gymflow.payment.service.PaymentService;
 import com.gymflow.gymflow.payment.service.SubscriptionService;
 import com.gymflow.gymflow.plan.entity.Plan;
@@ -94,39 +98,44 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public MemberResponse registerMember(MemberJoinRequest request) {
-        log.info("Processing registration for gym Id: {}", request.getGymId());
 
-        // 1. Duplicate check first
+        log.info("Processing registration for gymId={}", request.getGymId());
+
         validateDuplicatePhone(request.getPhone(), request.getGymId());
 
-        // 2. Validate gym and plan
         Gym gym = validateGym(request.getGymId());
+
         Plan plan = validatePlan(request.getPlanId(), gym);
 
-        // 3. Resolve payment and start date
-        boolean isPaid = resolvePaymentStatus(request);
+        validatePayment(request, plan);
+
         LocalDate startDate = resolveStartDate(request);
 
-        // 4. Build and persist member
-        Member member = buildMember(request, gym, isPaid);
+        Member member = buildMember(request, gym);
+
         member = memberRepository.save(member);
 
-        // 5. Create subscription
-        Subscription subscription = createSubscription(member, gym, plan, isPaid, startDate);
+        Subscription subscription = subscriptionService.createSubscription(
+                member.getId(),
+                plan.getId(),
+                gym.getId(),
+                startDate
+        );
 
-        // 6. Payment if applicable
-        if (isPaid) {
-            createPayment(member, subscription, plan, request);
+        if (request.getPaidAmount() != null &&
+                request.getPaidAmount().compareTo(BigDecimal.ZERO) > 0) {
+
+            createPayment(member, subscription, request);
+
+            subscriptionService.activateSubscription(subscription.getId());
         }
 
-        // 7. Sync subscription details back onto member
-        member = synchronizeMemberSubscription(member, subscription, plan);
+        member = synchronizeMemberSubscription(member, subscription.getId());
 
-        // 8. Notifications
         sendWelcomeNotifications(member);
 
-        // 9. Response
         return mapToResponse(member);
+
     }
 
 
@@ -152,62 +161,127 @@ public class MemberServiceImpl implements MemberService {
     }
 
     private boolean resolvePaymentStatus(MemberJoinRequest request) {
-        return request.isPaid() ||
-                (request.getInitialPayment() != null && request.getInitialPayment().compareTo(BigDecimal.ZERO) > 0);
+        return request.getPaidAmount() != null ||
+                (request.getPaidAmount() != null && request.getPaidAmount().compareTo(BigDecimal.ZERO) > 0);
     }
 
     private LocalDate resolveStartDate(MemberJoinRequest request) {
         return request.getStartDate() != null ? request.getStartDate() : LocalDate.now();
     }
 
-    private Member buildMember(MemberJoinRequest request, Gym gym, boolean isPaid) {
+    private Member buildMember(
+            MemberJoinRequest request,
+            Gym gym
+    ) {
+
         return Member.builder()
+
                 .name(request.getName())
+
                 .phone(request.getPhone())
+
                 .email(request.getEmail())
+
                 .bloodGroup(request.getBloodGroup())
+
                 .weight(request.getWeight())
+
                 .height(request.getHeight())
+
                 .dob(request.getDob())
+
                 .occupation(request.getOccupation())
+
                 .fatherName(request.getFatherName())
+
                 .permanentAddress(request.getPermanentAddress())
+
                 .medicalConditions(request.getMedicalConditions())
+
                 .profilePictureUrl(request.getProfilePictureUrl())
+
                 .gender(request.getGender())
+
                 .notes(request.getNotes())
-                .initialPayment(Optional.ofNullable(request.getInitialPayment()).orElse(BigDecimal.ZERO))
+
                 .gym(gym)
-                .status(isPaid ? "ACTIVE" : "PENDING")
+
+                .status(MemberStatus.PENDING)
+
                 .checkInToken(UUID.randomUUID().toString())
+
                 .build();
+
     }
 
     private Subscription createSubscription(Member member, Gym gym, Plan plan, boolean isPaid, LocalDate startDate) {
-        return subscriptionService.createSubscription(member.getId(), plan.getId(), gym.getId(), isPaid, startDate);
+        return subscriptionService.createSubscription(member.getId(), plan.getId(), gym.getId(), startDate);
     }
 
-    private void createPayment(Member member, Subscription subscription, Plan plan, MemberJoinRequest request) {
-        BigDecimal paymentAmount = Optional.ofNullable(request.getInitialPayment())
-                .filter(amount -> amount.compareTo(BigDecimal.ZERO) > 0)
-                .orElse(plan.getPrice());
+    private void createPayment(
+            Member member,
+            Subscription subscription,
+            MemberJoinRequest request
+    ) {
 
-        paymentService.addPayment(
-                member.getId(), subscription.getId(), plan.getGym().getId(),
-                paymentAmount, request.getPaymentMode(), request.getTransactionRef()
+        PaymentRequest paymentRequest = new PaymentRequest();
+
+        paymentRequest.setMemberId(member.getId());
+
+        paymentRequest.setSubscriptionId(subscription.getId());
+
+        paymentRequest.setGymId(member.getGym().getId());
+
+        paymentRequest.setAmount(request.getPaidAmount());
+
+        paymentRequest.setPaymentMode(request.getPaymentMode());
+
+        paymentRequest.setPaymentType(PaymentType.REGISTRATION);
+
+        paymentRequest.setTransactionReference(
+                request.getTransactionReference()
         );
+
+        paymentService.addPayment(paymentRequest);
+
     }
 
-    private Member synchronizeMemberSubscription(Member member, Subscription subscription, Plan plan) {
+    private Member synchronizeMemberSubscription(
+            Member member,
+            Long subscriptionId
+    ) {
+
+        Subscription subscription =
+                subscriptionService.getSubscriptionById(subscriptionId);
+
+        Plan plan =
+                planRepository.findById(subscription.getPlanId())
+                        .orElseThrow(
+                                () -> new PlanNotFoundException(
+                                        "Plan not found"
+                                )
+                        );
+
         member.setCurrentPlan(plan);
-        member.setSubscriptionStartDate(subscription.getStartDate());
-        member.setExpiryDate(subscription.getEndDate());
-        member.setStatus(subscription.getStatus());
-        return memberRepository.save(member); // explicit persistence
+
+        member.setSubscriptionStartDate(
+                subscription.getStartDate()
+        );
+
+        member.setExpiryDate(
+                subscription.getEndDate()
+        );
+
+        member.setStatus(
+                MemberStatus.valueOf(subscription.getStatus().name())
+        );
+
+        return memberRepository.save(member);
+
     }
 
     private void sendWelcomeNotifications(Member member) {
-        if ("ACTIVE".equals(member.getStatus())) {
+        if (member.getStatus() == MemberStatus.ACTIVE) {
             CompletableFuture.runAsync(() -> {
                 try {
                     notificationTemplateRepository.findByName("MEMBER_WELCOME")
@@ -227,12 +301,32 @@ public class MemberServiceImpl implements MemberService {
         }
     }
 
+    private void validatePayment(
+            MemberJoinRequest request,
+            Plan plan
+    ) {
+
+        BigDecimal paidAmount = Optional.ofNullable(request.getPaidAmount())
+                .orElse(BigDecimal.ZERO);
+
+        if (request.getPaidAmount() == null) {
+            throw new InvalidPaymentException("Payment amount is required.");
+        }
+
+        if (request.getPaidAmount().compareTo(plan.getPrice()) != 0) {
+            throw new InvalidPaymentException(
+                    "Full payment is required during member registration."
+            );
+        }
+
+    }
+
 
     @Override
     @Transactional
     public void renewSubscription(Long memberId, Long planId,
                                   BigDecimal amountPaid,
-                                  String paymentMode,
+                                  PaymentMode paymentMode,
                                   String transactionRef) {
         log.info("Processing SaaS subscription renewal for memberId={} planId={}", memberId, planId);
 
@@ -257,15 +351,33 @@ public class MemberServiceImpl implements MemberService {
 
         // 2. Generate new Subscription Instance contract
         Subscription subscription = subscriptionService.createSubscription(
-                memberId, planId, member.getGym().getId(), isPaid, baseStartDate
+                memberId, planId, member.getGym().getId(), baseStartDate
         );
 
         // 3. Log financial event into Ledger (This ensures your dashboard updates cleanly!)
-        if (isPaid) {
-            paymentService.addPayment(
-                    memberId, subscription.getId(), member.getGym().getId(),
-                    amountPaid, paymentMode, transactionRef
-            );
+        if (amountPaid != null &&
+                amountPaid.compareTo(BigDecimal.ZERO) > 0) {
+
+            PaymentRequest paymentRequest = new PaymentRequest();
+
+            paymentRequest.setMemberId(member.getId());
+
+            paymentRequest.setSubscriptionId(subscription.getId());
+
+            paymentRequest.setGymId(member.getGym().getId());
+
+            paymentRequest.setAmount(amountPaid);
+
+            paymentRequest.setPaymentMode(paymentMode);
+
+            paymentRequest.setPaymentType(PaymentType.RENEWAL);
+
+            paymentRequest.setTransactionReference(transactionRef);
+
+            paymentService.addPayment(paymentRequest);
+
+            subscription = subscriptionService.activateSubscription(subscription.getId());
+
         }
 
         // 4. Update access control points back onto Member record
@@ -275,13 +387,13 @@ public class MemberServiceImpl implements MemberService {
 
         // ATTENDANCE ALIGNED: Maps purely to "ACTIVE" or subscription status ("PENDING" if unpaid).
         // This allows your attendance hardware/software checks to pass smoothly.
-        member.setStatus(subscription.getStatus());
+        member.setStatus(MemberStatus.ACTIVE);
 
         log.info("SaaS renewal processed. Access granted through state: {} until: {}", member.getStatus(), member.getExpiryDate());
 
         // 🔥 NEW: Guarded Asynchronous Multi-Message Renewal Notification Engine
         final Long asyncMemberId = member.getId();
-        final String asyncStatus = member.getStatus();
+        final MemberStatus asyncStatus = member.getStatus();
 
         if ("ACTIVE".equals(asyncStatus)) {
             java.util.concurrent.CompletableFuture.runAsync(() -> {
@@ -425,8 +537,8 @@ public class MemberServiceImpl implements MemberService {
         member.setGender(request.getGender());
         member.setNotes(request.getNotes());
 
-        if (request.getStatus() != null) {
-            member.setStatus(request.getStatus());
+        if (request.getMemberStatus() != null) {
+            member.setStatus(request.getMemberStatus());
         }
 
         Member updatedMember = memberRepository.save(member);
@@ -448,9 +560,9 @@ public class MemberServiceImpl implements MemberService {
                         .id(p.getId())
                         .amount(p.getAmount())
                         .paymentMode(p.getPaymentMode())
-                        .status(p.getStatus())
-                        .transactionRef(p.getTransactionRef())
-                        .createdAt(p.getCreatedAt())
+                        .paymentStatus(p.getStatus())
+                        .transactionRef(p.getTransactionReference())
+                        .createdAt(p.getPaymentTime())
                         .build())
                 .toList();
 
@@ -469,7 +581,7 @@ public class MemberServiceImpl implements MemberService {
                             .planName(actualPlanName) // Cleanly resolved plan name string
                             .startDate(s.getStartDate())
                             .endDate(s.getEndDate())
-                            .status(s.getStatus())
+                            .subscriptionStatus(s.getStatus())
                             .build();
                 })
                 .toList();
@@ -497,13 +609,13 @@ public class MemberServiceImpl implements MemberService {
                 .occupation(member.getOccupation())
                 .permanentAddress(member.getPermanentAddress())
                 .medicalConditions(member.getMedicalConditions())
-                .status(member.getStatus())
+                .memberStatus(member.getStatus())
                 .registrationDate(member.getRegistrationDate())
                 .expiryDate(member.getExpiryDate())
                 .gender(member.getGender())
                 .notes(member.getNotes())
                 .profilePictureUrl(member.getProfilePictureUrl())
-                .initialPayment(member.getInitialPayment())
+                //.initialPayment(member.getInitialPayment())
                 .planName(member.getCurrentPlan() != null ? member.getCurrentPlan().getName() : "No Active Plan")
                 .checkInToken(member.getCheckInToken())
                 .nextDueDate(member.getExpiryDate())
@@ -547,7 +659,7 @@ public class MemberServiceImpl implements MemberService {
                 .name(member.getName())
                 .phone(member.getPhone())
                 .email(member.getEmail())
-                .status(member.getStatus())
+                .memberStatus(member.getStatus())
                 .bloodGroup(member.getBloodGroup())
                 .weight(member.getWeight())
                 .height(member.getHeight())
@@ -559,7 +671,7 @@ public class MemberServiceImpl implements MemberService {
                 .notes(member.getNotes())
                 .profilePictureUrl(member.getProfilePictureUrl())
                 .expiryDate(member.getExpiryDate())
-                .initialPayment(member.getInitialPayment())
+               // .initialPayment(member.getInitialPayment())
                 .planName(member.getCurrentPlan() != null ? member.getCurrentPlan().getName() : "No Active Plan")
                 .checkInToken(member.getCheckInToken())
                 .build();
@@ -573,7 +685,7 @@ public class MemberServiceImpl implements MemberService {
                 .name(member.getName())
                 .phone(member.getPhone())
                 .email(member.getEmail())
-                .status(member.getStatus())
+                .memberStatus(member.getStatus())
                 .gender(member.getGender())
                 .notes(member.getNotes())
                 .profilePictureUrl(member.getProfilePictureUrl())

@@ -273,4 +273,26 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    /**
+     * Handle invalid payment attempts (e.g., negative amount).
+     */
+    @ExceptionHandler(InvalidPaymentException.class)
+    public ResponseEntity<ApiResponse<String>> handleInvalidPayment(InvalidPaymentException ex) {
+        log.warn("Invalid payment: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle subscription not found errors.
+     */
+    @ExceptionHandler(SubscriptionNotFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleSubscriptionNotFound(SubscriptionNotFoundException ex) {
+        log.warn("Subscription not found: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+
+
 }

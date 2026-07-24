@@ -36,15 +36,13 @@ public class MemberController {
     private final MemberService memberService;
     private final CloudinaryService cloudinaryService;
 
-    /**
-     * Public endpoint for self-registration via QR Code.
-     */
+
     @PostMapping(value = "/join", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<MemberResponse>> joinGym(
             @RequestPart("memberData") @Valid MemberJoinRequest request,
             @RequestPart(value = "file", required = false) MultipartFile file) {
 
-        log.info("Received public registration for gym Id: {}, Name: {}, Has Image: {}",
+        log.info("Received  registration for gym Id: {}, Name: {}, Has Image: {}",
                 request.getGymId(), request.getName(), (file != null && !file.isEmpty()));
 
         // We now pass the file directly down into the service workflow

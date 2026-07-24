@@ -9,7 +9,6 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-
 @Entity
 @Table(name = "payments")
 @Getter
@@ -23,10 +22,16 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
     private Long memberId;
+
+    @Column(nullable = false)
     private Long subscriptionId;
+
+    @Column(nullable = false)
     private Long gymId;
 
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
@@ -34,21 +39,17 @@ public class Payment {
     private PaymentMode paymentMode;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable =false)
     private PaymentStatus status;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentType paymentType;
 
-    private String transactionReference; // Manual reference ID or online gateway tracking token
+    @Column(length = 255)
+    private String transactionReference;
 
     @CreationTimestamp
-    @Column(nullable = false, updatable = false)
+    @Column(name="payment_time", nullable = false, updatable = false)
     private LocalDateTime paymentTime;
-
-    @PrePersist
-    public void prePersist() {
-        this.paymentTime = LocalDateTime.now();
-    }
 }

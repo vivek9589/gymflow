@@ -1,5 +1,7 @@
 package com.gymflow.gymflow.member.dto.response;
 
+import com.gymflow.gymflow.payment.enums.PaymentMode;
+import com.gymflow.gymflow.payment.enums.PaymentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,8 +17,8 @@ import java.time.LocalDateTime;
 public class PaymentHistoryDTO {
     private Long id;
     private BigDecimal amount;
-    private String paymentMode;
-    private String status;
+    private PaymentMode paymentMode;
+    private PaymentStatus paymentStatus;
     private String transactionRef;
     private LocalDateTime createdAt;
 }

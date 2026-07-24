@@ -2,9 +2,9 @@ package com.gymflow.gymflow.member.dto.request;
 
 
 import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -32,9 +32,9 @@ public class MemberJoinRequest {
     private String profilePictureUrl; // Passed after client uploads image to Cloudinary
 
     // Aligned to BigDecimal to prevent serialization mismatch with Frontend
-    private BigDecimal initialPayment;
-    private String paymentMode; // CASH, UPI, ONLINE
-    private String transactionRef;
+    private BigDecimal paidAmount;
+    private PaymentMode paymentMode;
+    private String transactionReference;
 
     @NotNull(message = "Gym ID is required")
     private Long gymId;
@@ -43,5 +43,5 @@ public class MemberJoinRequest {
     private Long planId;
 
     private LocalDate startDate;
-    private boolean paid; // Can be used to explicitly check status if needed
+
 }

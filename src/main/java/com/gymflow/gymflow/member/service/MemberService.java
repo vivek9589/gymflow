@@ -6,6 +6,7 @@ import com.gymflow.gymflow.member.dto.request.MemberUpdateRequest;
 import com.gymflow.gymflow.member.dto.response.MemberResponse;
 import com.gymflow.gymflow.member.dto.response.PagedMemberResponseDto;
 import com.gymflow.gymflow.member.entity.Member;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,7 +25,7 @@ public interface MemberService {
 
     void renewSubscription(Long memberId, Long planId,
                            BigDecimal amountPaid,
-                           String paymentMode,
+                           PaymentMode paymentMode,
                            String transactionRef);
 
     PagedMemberResponseDto getAllMembersByGym(

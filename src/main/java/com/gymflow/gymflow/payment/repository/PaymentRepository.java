@@ -13,17 +13,34 @@ import java.util.List;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByMemberId(Long memberId);
-    List<Payment> findByMemberIdOrderByCreatedAtDesc(Long memberId);
+    List<Payment> findByMemberIdOrderByPaymentTimeDesc(Long memberId);
 
     // INDUSTRY STANDARD: Aggregate actual revenue directly from the transactional ledger within a timeframe
-    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p " +
-            "WHERE p.gymId = :gymId " +
-            "AND p.status = 'SUCCESS' " +
-            "AND p.createdAt >= :start " +
-            "AND p.createdAt <= :end")
+    @Query("""
+    SELECT COALESCE(SUM(p.amount), 0)
+    FROM Payment p
+    WHERE p.gymId = :gymId
+      AND p.status = com.gymflow.gymflow.payment.enums.PaymentStatus.SUCCESS
+      AND p.paymentTime BETWEEN :start AND :end
+    """)
     BigDecimal calculateRevenueForPeriod(
             @Param("gymId") Long gymId,
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end
+    );
+
+
+    @Query("""
+            SELECT COALESCE(SUM(p.amount),0)
+            FROM Payment p
+            WHERE p.gymId = :gymId
+            AND p.status = com.gymflow.gymflow.payment.enums.PaymentStatus.SUCCESS
+            AND FUNCTION('YEAR', p.paymentTime) = :year
+            AND FUNCTION('MONTH', p.paymentTime) = :month
+            """)
+    BigDecimal calculateMonthlyRevenue(
+            @Param("gymId") Long gymId,
+            @Param("year") int year,
+            @Param("month") int month
     );
 }
