@@ -5,19 +5,63 @@ import com.gymflow.gymflow.registration.enums.PaymentStatus;
 import com.gymflow.gymflow.registration.enums.RegistrationStatus;
 import org.springframework.data.jpa.domain.Specification;
 
-public class RegistrationSpecification {
+public final class RegistrationSpecification {
 
-    private RegistrationSpecification() {}
+    private RegistrationSpecification() {
+    }
 
-    public static Specification<RegistrationRequest> belongsToGym(Long gymId) {
+    /**
+     * Builds the complete specification used by
+     * Registration Listing API.
+     */
+    public static Specification<RegistrationRequest> build(
+            Long gymId,
+            RegistrationStatus registrationStatus,
+            PaymentStatus paymentStatus,
+            String search
+    ) {
 
-        return (root, query, cb) ->
-                cb.equal(root.get("gym").get("id"), gymId);
+        return Specification
+                .where(notDeleted())
+                .and(belongsToGym(gymId))
+                .and(hasRegistrationStatus(registrationStatus))
+                .and(hasPaymentStatus(paymentStatus))
+                .and(search(search))
+                .and(orderByNewest());
 
     }
 
-    public static Specification<RegistrationRequest> hasStatus(
-            RegistrationStatus status) {
+    /**
+     * Ignore soft deleted registrations.
+     */
+    public static Specification<RegistrationRequest> notDeleted() {
+
+        return (root, query, cb) ->
+                cb.isFalse(root.get("deleted"));
+
+    }
+
+    /**
+     * Returns registrations belonging to a gym.
+     */
+    public static Specification<RegistrationRequest> belongsToGym(
+            Long gymId
+    ) {
+
+        return (root, query, cb) ->
+                cb.equal(
+                        root.get("gym").get("id"),
+                        gymId
+                );
+
+    }
+
+    /**
+     * Filter by registration status.
+     */
+    public static Specification<RegistrationRequest> hasRegistrationStatus(
+            RegistrationStatus status
+    ) {
 
         return (root, query, cb) ->
 
@@ -25,12 +69,19 @@ public class RegistrationSpecification {
 
                         ? cb.conjunction()
 
-                        : cb.equal(root.get("registrationStatus"), status);
+                        : cb.equal(
+                        root.get("registrationStatus"),
+                        status
+                );
 
     }
 
+    /**
+     * Filter by payment status.
+     */
     public static Specification<RegistrationRequest> hasPaymentStatus(
-            PaymentStatus paymentStatus) {
+            PaymentStatus paymentStatus
+    ) {
 
         return (root, query, cb) ->
 
@@ -38,11 +89,19 @@ public class RegistrationSpecification {
 
                         ? cb.conjunction()
 
-                        : cb.equal(root.get("paymentStatus"), paymentStatus);
+                        : cb.equal(
+                        root.get("paymentStatus"),
+                        paymentStatus
+                );
 
     }
 
-    public static Specification<RegistrationRequest> search(String keyword) {
+    /**
+     * Search by name, phone or email.
+     */
+    public static Specification<RegistrationRequest> search(
+            String keyword
+    ) {
 
         return (root, query, cb) -> {
 
@@ -50,7 +109,7 @@ public class RegistrationSpecification {
                 return cb.conjunction();
             }
 
-            String value = "%" + keyword.toLowerCase() + "%";
+            String value = "%" + keyword.trim().toLowerCase() + "%";
 
             return cb.or(
 
@@ -60,16 +119,40 @@ public class RegistrationSpecification {
                     ),
 
                     cb.like(
-                            cb.lower(root.get("phone")),
-                            value
+                            root.get("phone"),
+                            "%" + keyword.trim() + "%"
                     ),
 
                     cb.like(
-                            cb.lower(root.get("email")),
+                            cb.lower(
+                                    cb.coalesce(
+                                            root.get("email"),
+                                            ""
+                                    )
+                            ),
                             value
                     )
 
             );
+
+        };
+
+    }
+
+    /**
+     * Always show newest registrations first.
+     */
+    public static Specification<RegistrationRequest> orderByNewest() {
+
+        return (root, query, cb) -> {
+
+            if (query != null) {
+                query.orderBy(
+                        cb.desc(root.get("createdAt"))
+                );
+            }
+
+            return cb.conjunction();
 
         };
 

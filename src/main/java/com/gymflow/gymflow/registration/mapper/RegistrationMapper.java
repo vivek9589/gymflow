@@ -1,14 +1,62 @@
 package com.gymflow.gymflow.registration.mapper;
 
+import com.gymflow.gymflow.gym.entity.Gym;
 import com.gymflow.gymflow.member.dto.request.MemberJoinRequest;
+import com.gymflow.gymflow.plan.entity.Plan;
+import com.gymflow.gymflow.registration.dto.request.RegistrationApprovalRequest;
+import com.gymflow.gymflow.registration.dto.request.RegistrationSubmissionRequest;
 import com.gymflow.gymflow.registration.entity.RegistrationRequest;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RegistrationMapper {
 
+    public RegistrationRequest toEntity(
+            RegistrationSubmissionRequest request,
+            Gym gym,
+            Plan plan,
+            String profilePictureUrl
+    ) {
+
+        return RegistrationRequest.builder()
+
+                .name(request.getName())
+                .phone(request.getPhone())
+                .email(request.getEmail())
+
+                .gender(request.getGender())
+                .dob(request.getDob())
+
+                .bloodGroup(request.getBloodGroup())
+
+                .height(request.getHeight())
+                .weight(request.getWeight())
+
+                .occupation(request.getOccupation())
+
+                .fatherName(request.getFatherName())
+
+                .permanentAddress(request.getPermanentAddress())
+
+                .medicalConditions(request.getMedicalConditions())
+
+                .notes(request.getNotes())
+
+                .profilePictureUrl(profilePictureUrl)
+
+                .gym(gym)
+
+                .plan(plan)
+
+                .paymentMode(request.getPaymentMode())
+
+                .build();
+
+    }
+
     public MemberJoinRequest toMemberJoinRequest(
-            RegistrationRequest registration
+            RegistrationRequest registration,
+            RegistrationApprovalRequest approval
     ) {
 
         MemberJoinRequest request = new MemberJoinRequest();
@@ -39,6 +87,10 @@ public class RegistrationMapper {
                 registration.getMedicalConditions()
         );
 
+        request.setNotes(
+                registration.getNotes()
+        );
+
         request.setProfilePictureUrl(
                 registration.getProfilePictureUrl()
         );
@@ -51,13 +103,21 @@ public class RegistrationMapper {
                 registration.getPlan().getId()
         );
 
-
-
         request.setPaymentMode(
-                registration.getPaymentMode()
+                approval.getPaymentMode()
         );
 
+        request.setPaidAmount(
+                approval.getPaidAmount()
+        );
 
+        request.setTransactionReference(
+                approval.getTransactionReference()
+        );
+
+        request.setStartDate(
+                approval.getStartDate()
+        );
 
         return request;
 

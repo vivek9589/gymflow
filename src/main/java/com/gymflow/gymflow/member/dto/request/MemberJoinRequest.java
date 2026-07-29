@@ -9,6 +9,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+
 @Data
 public class MemberJoinRequest {
     @NotBlank(message = "Name is required")
@@ -27,11 +28,11 @@ public class MemberJoinRequest {
     private String permanentAddress;
     private String medicalConditions;
 
-    private Gender gender; // Enum type
+    private Gender gender;
     private String notes;
-    private String profilePictureUrl; // Passed after client uploads image to Cloudinary
+    private String profilePictureUrl;
 
-    // Aligned to BigDecimal to prevent serialization mismatch with Frontend
+
     private BigDecimal paidAmount;
     private PaymentMode paymentMode;
     private String transactionReference;

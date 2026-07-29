@@ -1,6 +1,8 @@
 package com.gymflow.gymflow.registration.enums;
 
 
+import java.util.List;
+
 public enum RegistrationStatus {
 
     PENDING,
@@ -9,6 +11,10 @@ public enum RegistrationStatus {
 
     REJECTED,
 
-    EXPIRED
+    EXPIRED;
+
+    public static List<RegistrationStatus> activeStatuses() {
+        return List.of(PENDING);
+    }
 
 }

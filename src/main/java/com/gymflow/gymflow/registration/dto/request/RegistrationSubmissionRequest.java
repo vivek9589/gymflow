@@ -8,10 +8,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Data
 public class RegistrationSubmissionRequest {
+
+    // ============================================================
+    // Personal Information
+    // ============================================================
 
     @NotBlank(message = "Name is required")
     private String name;
@@ -44,7 +49,11 @@ public class RegistrationSubmissionRequest {
 
     private String medicalConditions;
 
-    private String remarks;
+    private String notes;
+
+    // ============================================================
+    // Membership Details
+    // ============================================================
 
     @NotNull(message = "Gym Id is required")
     private Long gymId;
@@ -52,6 +61,15 @@ public class RegistrationSubmissionRequest {
     @NotNull(message = "Plan Id is required")
     private Long planId;
 
-    @NotBlank(message = "Payment mode is required")
+    // ============================================================
+    // Payment Details
+    // ============================================================
+
+    @NotNull(message = "Payment mode is required")
     private PaymentMode paymentMode;
+
+    @NotNull(message = "Paid amount is required")
+    private BigDecimal paidAmount;
+
+    private String transactionReference;
 }
