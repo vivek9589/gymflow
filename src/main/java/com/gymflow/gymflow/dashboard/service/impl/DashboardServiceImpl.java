@@ -5,9 +5,11 @@ import com.gymflow.gymflow.common.exception.GymNotFoundException;
 import com.gymflow.gymflow.dashboard.dto.*;
 import com.gymflow.gymflow.gym.repository.GymRepository;
 import com.gymflow.gymflow.member.entity.Member;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import com.gymflow.gymflow.member.repository.MemberRepository;
 import com.gymflow.gymflow.dashboard.service.DashboardService;
 import com.gymflow.gymflow.payment.entity.Payment;
+import com.gymflow.gymflow.payment.enums.PaymentStatus;
 import com.gymflow.gymflow.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,8 +48,8 @@ public class DashboardServiceImpl implements DashboardService {
 
         // 1. Member counts (Excluding Deleted)
         long total = memberRepository.countByGymIdAndDeletedFalse(gymId);
-        long active = memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, "ACTIVE");
-        long expired = memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, "EXPIRED");
+        long active = memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, MemberStatus.ACTIVE);
+        long expired = memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, MemberStatus.EXPIRED);
 
         // 2. Recent Members (Top 5 - Excluding Deleted)
         List<RecentMemberDTO> recentMembers = memberRepository.findTop5ByGymIdAndDeletedFalseOrderByCreatedAtDesc(gymId)
@@ -57,7 +59,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .phone(m.getPhone())
                         .planName(m.getCurrentPlan() != null ? m.getCurrentPlan().getName() : "N/A")
                         .expiryDate(m.getExpiryDate() != null ? m.getExpiryDate().toString() : "N/A")
-                        .status(m.getStatus())
+                        .memberStatus(m.getStatus())
                         .build())
                 .toList();
 
@@ -86,9 +88,10 @@ public class DashboardServiceImpl implements DashboardService {
                 LocalDateTime cycleStart = m.getSubscriptionStartDate().atStartOfDay();
 
                 List<Payment> cyclePayments = paymentRepository.findByMemberId(m.getId());
+
                 BigDecimal totalPaidInCycle = cyclePayments.stream()
-                        .filter(p -> "SUCCESS".equalsIgnoreCase(p.getStatus()))
-                        .filter(p -> !p.getCreatedAt().isBefore(cycleStart))
+                        .filter(payment -> payment.getStatus() == PaymentStatus.SUCCESS)
+                        .filter(payment -> !payment.getPaymentTime().isBefore(cycleStart))
                         .map(Payment::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -118,7 +121,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .phone(m.getPhone())
                         .planName(m.getCurrentPlan() != null ? m.getCurrentPlan().getName() : "N/A")
                         .expiryDate(m.getExpiryDate() != null ? m.getExpiryDate().toString() : "N/A")
-                        .status(m.getStatus())
+                        .memberStatus(m.getStatus())
                         .daysLeft(m.getExpiryDate() != null ? ChronoUnit.DAYS.between(LocalDate.now(), m.getExpiryDate()) : 0)
                         .build())
                 .toList();
@@ -138,7 +141,7 @@ public class DashboardServiceImpl implements DashboardService {
         AttendanceHealthDTO attendanceHealth = new AttendanceHealthDTO(activeThisWeekCount, inactiveThisWeek);
 
         // 9. Renewal rate
-        Long renewedCount = memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, "RENEWED");
+        Long renewedCount = memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, MemberStatus.RENEWED);
         int renewalRate = expired > 0 ? (int) ((renewedCount * 100.0) / expired) : 0;
 
         // 10. Ledger-derived historical growth trends

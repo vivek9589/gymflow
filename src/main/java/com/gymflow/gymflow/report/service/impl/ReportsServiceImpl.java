@@ -6,7 +6,9 @@ import com.gymflow.gymflow.attendance.entity.Attendance;
 import com.gymflow.gymflow.attendance.repository.AttendanceRepository;
 import com.gymflow.gymflow.common.exception.GymNotFoundException;
 import com.gymflow.gymflow.gym.repository.GymRepository;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import com.gymflow.gymflow.member.repository.MemberRepository;
+import com.gymflow.gymflow.payment.repository.PaymentRepository;
 import com.gymflow.gymflow.report.dto.AttendanceReportDTO;
 import com.gymflow.gymflow.report.dto.MemberReportDTO;
 import com.gymflow.gymflow.report.dto.RevenueReportDTO;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.Month;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +35,7 @@ public class ReportsServiceImpl implements ReportsService {
     private final GymRepository gymRepository;
     private final MemberRepository memberRepository;
     private final AttendanceRepository attendanceRepository;
+    private final PaymentRepository paymentRepository;
 
     // --- DASHBOARD DTO METHODS ---
 
@@ -53,9 +57,9 @@ public class ReportsServiceImpl implements ReportsService {
         // Only count members where deleted = false
         return MemberReportDTO.builder()
                 .totalMembers(memberRepository.countByGymIdAndDeletedFalse(gymId))
-                .activeMembers(memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, "ACTIVE"))
-                .expiredMembers(memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, "EXPIRED"))
-                .pendingMembers(memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, "PENDING"))
+                .activeMembers(memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, MemberStatus.ACTIVE))
+                .expiredMembers(memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, MemberStatus.EXPIRED))
+                .pendingMembers(memberRepository.countByGymIdAndStatusAndDeletedFalse(gymId, MemberStatus.PENDING))
                 .build();
     }
 
@@ -168,7 +172,7 @@ public class ReportsServiceImpl implements ReportsService {
         Map<String, BigDecimal> monthlyRevenue = new LinkedHashMap<>();
         for (int month = 1; month <= 12; month++) {
             // Money paid by deleted members is still revenue!
-            BigDecimal revenue = memberRepository.calculateMonthlyRevenue(gymId, month);
+            BigDecimal revenue = paymentRepository.calculateMonthlyRevenue(gymId, LocalDate.now().getYear(),month);
             monthlyRevenue.put(Month.of(month).name(), revenue != null ? revenue : BigDecimal.ZERO);
         }
         return monthlyRevenue;

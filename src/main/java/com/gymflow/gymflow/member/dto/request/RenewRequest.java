@@ -1,5 +1,6 @@
 package com.gymflow.gymflow.member.dto.request;
 
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import java.math.BigDecimal;
@@ -16,6 +17,6 @@ public class RenewRequest {
     // Changed from Double to BigDecimal for precise financial calculations
     private BigDecimal amountPaid;
 
-    private String paymentMode; // CASH, UPI, ONLINE_GATEWAY
+    private PaymentMode paymentMode;
     private String transactionRef;
 }

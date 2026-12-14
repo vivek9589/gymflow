@@ -1,5 +1,6 @@
 package com.gymflow.gymflow.member.dto.response;
 
+import com.gymflow.gymflow.payment.enums.SubscriptionStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -11,5 +12,5 @@ public class SubscriptionHistoryDTO {
     private String planName;
     private LocalDate startDate;
     private LocalDate endDate;
-    private String status;
+    private SubscriptionStatus subscriptionStatus;
 }

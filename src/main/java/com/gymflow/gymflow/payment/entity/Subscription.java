@@ -1,7 +1,11 @@
 package com.gymflow.gymflow.payment.entity;
 
+import com.gymflow.gymflow.payment.enums.SubscriptionStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,9 +32,14 @@ public class Subscription {
 
     private BigDecimal totalAmount; // Flat structural plan cost
 
-    private String status; // ACTIVE, PENDING, EXPIRED
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private SubscriptionStatus status;
 
+    @CreationTimestamp
     private LocalDateTime createdAt;
+
+    @UpdateTimestamp
     private LocalDateTime updatedAt;
 
     @PrePersist

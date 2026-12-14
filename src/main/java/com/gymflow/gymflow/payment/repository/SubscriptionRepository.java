@@ -12,4 +12,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     Optional<Subscription> findTopByMemberIdOrderByCreatedAtDesc(Long memberId);
 
     List<Subscription> findByMemberIdOrderByStartDateDesc(Long memberId);
+
+    Optional<List<Subscription>> findByMemberId(Long memberId);
+
 }

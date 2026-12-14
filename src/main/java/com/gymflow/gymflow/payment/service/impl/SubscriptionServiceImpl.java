@@ -2,11 +2,15 @@ package com.gymflow.gymflow.payment.service.impl;
 
 
 
+import com.gymflow.gymflow.common.exception.PlanNotFoundException;
+import com.gymflow.gymflow.common.exception.SubscriptionNotFoundException;
 import com.gymflow.gymflow.payment.entity.Subscription;
+import com.gymflow.gymflow.payment.enums.SubscriptionStatus;
 import com.gymflow.gymflow.payment.repository.SubscriptionRepository;
 import com.gymflow.gymflow.payment.service.SubscriptionService;
 import com.gymflow.gymflow.plan.entity.Plan;
 import com.gymflow.gymflow.plan.repository.PlanRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,34 +27,85 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final PlanRepository planRepository;
 
+
     @Override
-    public Subscription createSubscription(Long memberId, Long planId, Long gymId, boolean isPaid, LocalDate startDate) {
-        log.info("Creating flat subscription container for memberId={}", memberId);
+    @Transactional
+    public Subscription createSubscription(
+            Long memberId,
+            Long planId,
+            Long gymId,
+            LocalDate startDate
+    ) {
+
+        log.info(
+                "Creating subscription for memberId={}, planId={}",
+                memberId,
+                planId
+        );
 
         Plan plan = planRepository.findById(planId)
-                .orElseThrow(() -> new RuntimeException("Selected membership plan not found"));
+                .orElseThrow(() ->
+                        new PlanNotFoundException("Selected plan not found"));
 
-        LocalDate start = (startDate != null) ? startDate : LocalDate.now();
-        LocalDate endDate = start.plusDays(plan.getDurationInDays());
+        LocalDate actualStartDate =
+                startDate != null ? startDate : LocalDate.now();
+
+        LocalDate endDate =
+                actualStartDate.plusDays(plan.getDurationInDays());
 
         Subscription subscription = Subscription.builder()
                 .memberId(memberId)
                 .planId(planId)
                 .gymId(gymId)
-                .startDate(start)
+                .startDate(actualStartDate)
                 .endDate(endDate)
                 .totalAmount(plan.getPrice())
-                .status(isPaid ? "ACTIVE" : "PENDING")
+                .status(SubscriptionStatus.PENDING)
                 .build();
+
+        Subscription savedSubscription =
+                subscriptionRepository.save(subscription);
+
+        log.info(
+                "Subscription {} created successfully with status {}",
+                savedSubscription.getId(),
+                savedSubscription.getStatus()
+        );
+
+        return savedSubscription;
+    }
+
+    @Override
+    @Transactional
+    public Subscription activateSubscription(Long subscriptionId) {
+
+        Subscription subscription = getSubscriptionById(subscriptionId);
+
+        subscription.setStatus(SubscriptionStatus.ACTIVE);
 
         return subscriptionRepository.save(subscription);
     }
 
+
+    @Override
+    public Subscription getSubscriptionById(Long subscriptionId) {
+
+        return subscriptionRepository.findById(subscriptionId)
+                .orElseThrow(() ->
+                        new SubscriptionNotFoundException(
+                                "Subscription not found with id : "
+                                        + subscriptionId
+                        ));
+    }
+
     @Override
     public List<Subscription> getSubscriptionsForMember(Long memberId) {
-        log.info("Fetching subscription history logs for memberId: {}", memberId);
+        log.info("Fetching subscriptions for memberId={}", memberId);
 
-        // Fetches all plan logs linked to the member id from the database
-        return subscriptionRepository.findByMemberIdOrderByStartDateDesc(memberId);
+        return subscriptionRepository.findByMemberId(memberId)
+                .orElseThrow(() -> new SubscriptionNotFoundException(
+                        "No subscriptions found for memberId: " + memberId
+                ));
     }
+
 }
