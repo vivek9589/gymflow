@@ -1,7 +1,12 @@
 package com.gymflow.gymflow.payment.entity;
 
+import com.gymflow.gymflow.payment.enums.PaymentMode;
+import com.gymflow.gymflow.payment.enums.PaymentStatus;
+import com.gymflow.gymflow.payment.enums.PaymentType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -18,20 +23,34 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
     private Long memberId;
+
+    @Column(nullable = false)
     private Long subscriptionId;
+
+    @Column(nullable = false)
     private Long gymId;
 
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
-    private String paymentMode; // CASH, UPI, ONLINE_GATEWAY
-    private String status; // SUCCESS, PENDING, FAILED
 
-    private String transactionRef; // Manual reference ID or online gateway tracking token
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PaymentMode paymentMode;
 
-    private LocalDateTime createdAt;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable =false)
+    private PaymentStatus status;
 
-    @PrePersist
-    public void prePersist() {
-        this.createdAt = LocalDateTime.now();
-    }
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PaymentType paymentType;
+
+    @Column(length = 255)
+    private String transactionReference;
+
+    @CreationTimestamp
+    @Column(name="payment_time", nullable = false, updatable = false)
+    private LocalDateTime paymentTime;
 }

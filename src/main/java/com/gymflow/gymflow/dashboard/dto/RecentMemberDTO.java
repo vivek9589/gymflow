@@ -1,5 +1,6 @@
 package com.gymflow.gymflow.dashboard.dto;
 
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -10,5 +11,5 @@ public class RecentMemberDTO {
     private String phone;
     private String planName;
     private String expiryDate;
-    private String status;
+    private MemberStatus memberStatus;
 }

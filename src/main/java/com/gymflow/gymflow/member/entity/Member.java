@@ -1,6 +1,8 @@
 package com.gymflow.gymflow.member.entity;
 
 import com.gymflow.gymflow.gym.entity.Gym;
+import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import com.gymflow.gymflow.plan.entity.Plan;
 import jakarta.persistence.*;
 import lombok.*;
@@ -31,6 +33,10 @@ public class Member {
     private String phone;
 
     private String email;
+
+    @Enumerated(EnumType.STRING) // Saves "MALE"/"FEMALE"/"OTHER" as strings in DB
+    private Gender gender;
+
     private String bloodGroup;
     private Double weight;
     private Double height;
@@ -43,7 +49,11 @@ public class Member {
     @Column(columnDefinition = "TEXT")
     private String medicalConditions;
 
-    private BigDecimal initialPayment; // Changed from Double to BigDecimal
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
+    @Column(name = "profile_picture_url")
+    private String profilePictureUrl;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "gym_id", nullable = false)
@@ -53,8 +63,9 @@ public class Member {
     @Column(nullable = false, updatable = false)
     private LocalDate registrationDate;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private MemberStatus status;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "plan_id")

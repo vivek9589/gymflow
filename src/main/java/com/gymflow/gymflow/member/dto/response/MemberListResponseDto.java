@@ -1,5 +1,7 @@
 package com.gymflow.gymflow.member.dto.response;
 
+import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -19,13 +21,17 @@ public class MemberListResponseDto {
     @Getter private LocalDate expiryDate;
     @Getter private LocalDateTime createdAt;
 
-    private String status;
+    @Getter private Gender gender;
+    @Getter private String notes;
+    @Getter private String profilePictureUrl;
+
+    private MemberStatus memberStatus;
 
     // Custom getter that overrides the status field serialization dynamically
-    public String getStatus() {
+    public MemberStatus getStatus() {
         if (this.expiryDate != null && this.expiryDate.isBefore(LocalDate.now())) {
-            return "EXPIRED";
+            return MemberStatus.EXPIRED;
         }
-        return this.status;
+        return this.memberStatus;
     }
 }

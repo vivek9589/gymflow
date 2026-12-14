@@ -1,13 +1,15 @@
 package com.gymflow.gymflow.member.dto.request;
 
 
+import com.gymflow.gymflow.member.enums.Gender;
+import com.gymflow.gymflow.payment.enums.PaymentMode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+
 @Data
 public class MemberJoinRequest {
     @NotBlank(message = "Name is required")
@@ -26,10 +28,14 @@ public class MemberJoinRequest {
     private String permanentAddress;
     private String medicalConditions;
 
-    // Aligned to BigDecimal to prevent serialization mismatch with Frontend
-    private BigDecimal initialPayment;
-    private String paymentMode; // CASH, UPI, ONLINE
-    private String transactionRef;
+    private Gender gender;
+    private String notes;
+    private String profilePictureUrl;
+
+
+    private BigDecimal paidAmount;
+    private PaymentMode paymentMode;
+    private String transactionReference;
 
     @NotNull(message = "Gym ID is required")
     private Long gymId;
@@ -38,5 +44,5 @@ public class MemberJoinRequest {
     private Long planId;
 
     private LocalDate startDate;
-    private boolean paid; // Can be used to explicitly check status if needed
+
 }

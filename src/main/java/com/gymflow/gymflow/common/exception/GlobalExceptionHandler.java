@@ -211,4 +211,99 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateRegistrationException.class)
+    public ResponseEntity<ApiResponse<String>> handleDuplicateRegistration(
+            DuplicateRegistrationException ex
+    ) {
+
+        log.warn("Duplicate registration request: {}", ex.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle duplicate member registration attempts.
+     */
+    @ExceptionHandler(DuplicateMemberException.class)
+    public ResponseEntity<ApiResponse<String>> handleDuplicateMember(DuplicateMemberException ex) {
+        log.warn("Duplicate member registration attempt: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle file upload failures (e.g., Cloudinary errors).
+     */
+    @ExceptionHandler(FileUploadException.class)
+    public ResponseEntity<ApiResponse<String>> handleFileUpload(FileUploadException ex) {
+        log.error("File upload failed: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle registration not found.
+     */
+    @ExceptionHandler(RegistrationNotFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleRegistrationNotFound(RegistrationNotFoundException ex) {
+        log.warn("Registration not found: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle invalid registration state (e.g., approving non-pending).
+     */
+    @ExceptionHandler(InvalidRegistrationStateException.class)
+    public ResponseEntity<ApiResponse<String>> handleInvalidRegistrationState(InvalidRegistrationStateException ex) {
+        log.warn("Invalid registration state: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle image upload failures (e.g., Cloudinary or storage errors).
+     */
+    @ExceptionHandler(ImageUploadException.class)
+    public ResponseEntity<ApiResponse<String>> handleImageUpload(ImageUploadException ex) {
+        log.error("Image upload failed: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle invalid payment attempts (e.g., negative amount).
+     */
+    @ExceptionHandler(InvalidPaymentException.class)
+    public ResponseEntity<ApiResponse<String>> handleInvalidPayment(InvalidPaymentException ex) {
+        log.warn("Invalid payment: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle subscription not found errors.
+     */
+    @ExceptionHandler(SubscriptionNotFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleSubscriptionNotFound(SubscriptionNotFoundException ex) {
+        log.warn("Subscription not found: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handle generic bad request errors.
+     */
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiResponse<String>> handleBadRequest(BadRequestException ex) {
+        log.warn("Bad request: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+
+
+
 }
