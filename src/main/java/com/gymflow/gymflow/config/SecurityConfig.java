@@ -47,7 +47,8 @@ public class SecurityConfig {
                                 "/api/gyms/public/**",
                                 "/api/attendance/scan/**",
                                 "/api/attendance/toggle",
-                                "/api/dashboard/**"
+                                "/api/dashboard/**",
+                                "/api/registrations/**"
                         ).permitAll()
 
                         // 3. API Open Documentation Engine

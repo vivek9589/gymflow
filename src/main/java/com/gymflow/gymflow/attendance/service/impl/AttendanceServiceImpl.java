@@ -8,6 +8,7 @@ import com.gymflow.gymflow.common.exception.*;
 import com.gymflow.gymflow.gym.entity.Gym;
 import com.gymflow.gymflow.gym.repository.GymRepository;
 import com.gymflow.gymflow.member.entity.Member;
+import com.gymflow.gymflow.member.enums.MemberStatus;
 import com.gymflow.gymflow.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,12 +47,16 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new GymNotFoundException("Member does not belong to this gym");
         }
 
-        if ("EXPIRED".equalsIgnoreCase(member.getStatus())) {
-            throw new MembershipExpiredException("Membership expired! Access denied.");
+        if (member.getStatus() == MemberStatus.EXPIRED) {
+            throw new MembershipExpiredException(
+                    "Membership expired! Access denied."
+            );
         }
 
-        if ("PENDING".equalsIgnoreCase(member.getStatus())) {
-            throw new AdmissionPendingException("Admission pending. Please check payment status.");
+        if (member.getStatus() == MemberStatus.PENDING) {
+            throw new AdmissionPendingException(
+                    "Admission pending. Please complete the payment."
+            );
         }
 
         // Search for an active session that started TODAY to prevent lingering multi-day sign-ins
